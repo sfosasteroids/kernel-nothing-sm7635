@@ -102,7 +102,7 @@ int32_t haptic_hw_reset(struct ics_haptic_data *haptic_data);
 	return byte_count;
 }
 */
-#if 0
+#if 1
 static ssize_t chip_id_show(struct device *dev,
 	struct device_attribute *attr, char *buf)
 {
@@ -607,7 +607,7 @@ static int32_t send_stream_data(struct ics_haptic_data *haptic_data, uint32_t fi
 	return 0;
 }
 
-#if 0
+#if 1
 static ssize_t stream_data_store(struct device *dev,
 	struct device_attribute *attr, const char *buf, size_t count)
 {
@@ -1412,7 +1412,7 @@ static void vibrator_enable(struct timed_output_dev *dev, int value)
 	}
 	mutex_unlock(&haptic_data->lock);
 }
-#elif 0
+#else
 static enum led_brightness brightness_get(struct led_classdev *vdev)
 {
 	struct ics_haptic_data *haptic_data = container_of(vdev, struct ics_haptic_data, vib_dev);
@@ -1614,7 +1614,7 @@ static int32_t vibrator_init(struct ics_haptic_data *haptic_data)
 		ics_err("%s: failed to create sysfs attr files!\n", __func__);
 		return ret;
 	}
-#elif 0
+#else
 	ics_info("%s: led cdev framework!\n", __func__);
 	haptic_data->vib_dev.name = haptic_data->vib_name;
 	haptic_data->vib_dev.brightness_get = brightness_get;
@@ -1920,7 +1920,7 @@ static int ics_haptic_probe(struct i2c_client *client, const struct i2c_device_i
 	haptic_proc_dir =  proc_mkdir("haptic", NULL);
 	if(!haptic_proc_dir){
 		pr_err("haptic proc dir creates failed !!\n");
-		return -ENOMEM;
+		goto probe_err;
 	}
 	g_haptic_data = haptic_data;
 	proc_create_data("f0", 0664, haptic_proc_dir, &haptic_f0_fops, haptic_data);
@@ -1966,6 +1966,9 @@ static void ics_haptic_remove(struct i2c_client *client)
 	richtap_misc_remove(haptic_data);
 #endif
 	sfdc_misc_remove(haptic_data);
+#if IS_ENABLED(CONFIG_PROC_FS)
+	remove_proc_subtree("haptic", NULL);
+#endif
 	cancel_work_sync(&haptic_data->preset_work);
 	cancel_work_sync(&haptic_data->vibrator_work);
 	cancel_work_sync(&haptic_data->brake_guard_work);
