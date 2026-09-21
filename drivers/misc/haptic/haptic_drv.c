@@ -102,7 +102,7 @@ int32_t haptic_hw_reset(struct ics_haptic_data *haptic_data);
 	return byte_count;
 }
 */
-#if 1
+#if 0
 static ssize_t chip_id_show(struct device *dev,
 	struct device_attribute *attr, char *buf)
 {
@@ -607,7 +607,7 @@ static int32_t send_stream_data(struct ics_haptic_data *haptic_data, uint32_t fi
 	return 0;
 }
 
-#if 1
+#if 0
 static ssize_t stream_data_store(struct device *dev,
 	struct device_attribute *attr, const char *buf, size_t count)
 {
@@ -1412,7 +1412,7 @@ static void vibrator_enable(struct timed_output_dev *dev, int value)
 	}
 	mutex_unlock(&haptic_data->lock);
 }
-#else
+#elif 0
 static enum led_brightness brightness_get(struct led_classdev *vdev)
 {
 	struct ics_haptic_data *haptic_data = container_of(vdev, struct ics_haptic_data, vib_dev);
@@ -1614,7 +1614,7 @@ static int32_t vibrator_init(struct ics_haptic_data *haptic_data)
 		ics_err("%s: failed to create sysfs attr files!\n", __func__);
 		return ret;
 	}
-#else
+#elif 0
 	ics_info("%s: led cdev framework!\n", __func__);
 	haptic_data->vib_dev.name = haptic_data->vib_name;
 	haptic_data->vib_dev.brightness_get = brightness_get;
@@ -1806,7 +1806,7 @@ static int ics_haptic_probe(struct i2c_client *client, const struct i2c_device_i
 	{
 		ics_err("%s: failed to allocate memory for ics haptic data!\n", __func__);
 		ret = -ENOMEM;
-		goto probe_err;
+		return -ENOMEM;
 	}
 
 	haptic_data->dev = dev;
@@ -1966,9 +1966,6 @@ static void ics_haptic_remove(struct i2c_client *client)
 	richtap_misc_remove(haptic_data);
 #endif
 	sfdc_misc_remove(haptic_data);
-#if IS_ENABLED(CONFIG_PROC_FS)
-	remove_proc_subtree("haptic", NULL);
-#endif
 	cancel_work_sync(&haptic_data->preset_work);
 	cancel_work_sync(&haptic_data->vibrator_work);
 	cancel_work_sync(&haptic_data->brake_guard_work);
@@ -2066,4 +2063,3 @@ module_exit(ics_haptic_exit);
 MODULE_DESCRIPTION("ICS Haptic Driver");
 MODULE_AUTHOR("chenmaomao@icsense.com.cn, ICSense Semiconductor Co., Ltd");
 MODULE_LICENSE("GPL v2");
-
