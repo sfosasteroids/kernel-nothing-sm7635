@@ -144,6 +144,17 @@ config BACKLIGHT_CLASS_DEVICE
 
 if BACKLIGHT_CLASS_DEVICE
 
+config BACKLIGHT_UEVENTS
+	bool "Send uevents on backlight brightness changes"
+	default y
+	help
+	  Send a KOBJ_CHANGE uevent every time the brightness changes.
+	  Userspace that ramps the brightness in small steps (smooth
+	  transitions, automatic brightness) can generate thousands of
+	  events per second, which some userspace cannot process in a
+	  timely and power-friendly way. Say N if nothing listens for them.
+	  sysfs_notify() on actual_brightness is kept either way.
+
 config BACKLIGHT_ATMEL_LCDC
 	bool "Atmel LCDC Contrast-as-Backlight control"
 	depends on FB_ATMEL
