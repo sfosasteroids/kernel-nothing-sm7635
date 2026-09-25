@@ -23,7 +23,6 @@
 #include <linux/netfilter_ipv6.h>
 #include <linux/zstd.h>
 #include <net/sock.h>
-#include <net/af_unix.h>
 #include <uapi/linux/mount.h>
 
 #include "include/apparmor.h"
@@ -1144,54 +1143,14 @@ static int apparmor_socket_sock_rcv_skb(struct sock *sk, struct sk_buff *skb)
 #endif
 
 
-/**
- * sk_peer_label - get the label of a socket's peer
- *
- * Returns: a counted reference to the peer's label, or an ERR_PTR. The caller
- *          is responsible for aa_put_label()ing a successful result.
- */
 static struct aa_label *sk_peer_label(struct sock *sk)
 {
 	struct aa_sk_ctx *ctx = SK_CTX(sk);
-	struct aa_label *label = ERR_PTR(-ENOPROTOOPT);
 
 	if (ctx->peer)
-		return aa_get_label(ctx->peer);
+		return ctx->peer;
 
-	/*
-	 * Upstream AppArmor before v6.17 has no AF_UNIX mediation, so nothing
-	 * ever assigns ctx->peer for unix sockets and SO_PEERSEC can only
-	 * return -ENOPROTOOPT. dbus-daemon needs a label here to fill in
-	 * LinuxSecurityLabel in GetConnectionCredentials; without it Ubuntu
-	 * Touch's media-hub-server throws
-	 *     "apparmor::Context cannot be created for empty name"
-	 * and aborts, taking ringtones and all media playback with it.
-	 *
-	 * Fall back to the label recorded on the peer socket when it was
-	 * created. This is NOT a true connect-time peer label - it cannot
-	 * express a profile transition that happened after the peer created
-	 * its socket - so it is strictly weaker than real af_unix mediation
-	 * and must not be presented as equivalent. It is sufficient for the
-	 * unconfined case, which is what a Halium port runs in.
-	 *
-	 * The proper fix is to port the af_unix mediation series that landed
-	 * upstream in v6.17; this kernel is 6.6.
-	 */
-	if (sk->sk_family == PF_UNIX) {
-		struct sock *peer;
-
-		unix_state_lock(sk);
-		peer = unix_peer(sk);
-		if (peer) {
-			struct aa_sk_ctx *pctx = SK_CTX(peer);
-
-			if (pctx && pctx->label)
-				label = aa_get_label(pctx->label);
-		}
-		unix_state_unlock(sk);
-	}
-
-	return label;
+	return ERR_PTR(-ENOPROTOOPT);
 }
 
 /**
@@ -1206,13 +1165,12 @@ static int apparmor_socket_getpeersec_stream(struct socket *sock,
 	char *name = NULL;
 	int slen, error = 0;
 	struct aa_label *label;
-	struct aa_label *peer = NULL;
+	struct aa_label *peer;
 
 	label = begin_current_label_crit_section();
 	peer = sk_peer_label(sock->sk);
 	if (IS_ERR(peer)) {
 		error = PTR_ERR(peer);
-		peer = NULL;
 		goto done;
 	}
 	slen = aa_label_asxprint(&name, labels_ns(label), peer,
@@ -1235,7 +1193,6 @@ done_len:
 		error = -EFAULT;
 done:
 	end_current_label_crit_section(label);
-	aa_put_label(peer);
 	kfree(name);
 	return error;
 }
