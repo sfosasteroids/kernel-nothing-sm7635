@@ -703,7 +703,11 @@ static void profile_query_cb(struct aa_profile *profile, struct aa_perms *perms,
 					 rules->file->start[AA_CLASS_FILE],
 					 match_str + 1, match_len - 1);
 		if (state) {
-			struct path_cond cond = { };
+			/* A label query carries no file owner. Answer for a
+			 * file owned by the querier (e.g. content-hub checking
+			 * a user's file), so that owner rules can match.
+			 */
+			struct path_cond cond = { .uid = current_fsuid() };
 
 			tmp = *(aa_lookup_fperms(rules->file, state, &cond));
 		}
